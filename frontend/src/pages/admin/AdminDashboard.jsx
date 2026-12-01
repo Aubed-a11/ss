@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import api from '../../services/api';
 import AdminLayout from './AdminLayout';
 import { useTheme } from '../../components/ui';
-import { ORDER_STATUS, formatDate, formatPrice } from '../../config';
+import { ORDER_STATUS, adminPath, formatDate, formatPrice } from '../../config';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
     <AdminLayout
       title="Tableau de bord"
       subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-      actions={<Link to="/admin/produits?nouveau=1" className="btn btn-dark btn-sm">Nouveau produit</Link>}
+      actions={<Link to={`${adminPath('/produits')}?nouveau=1`} className="btn btn-dark btn-sm">Nouveau produit</Link>}
     >
       <div className="kpis">
         {kpis.map(({ label, value, note }) => (
@@ -70,7 +70,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="box">
-          <div className="box-head"><h3>Stock faible</h3><Link to="/admin/produits" className="muted" style={{ fontSize: 13 }}>Gérer</Link></div>
+          <div className="box-head"><h3>Stock faible</h3><Link to={adminPath('/produits')} className="muted" style={{ fontSize: 13 }}>Gérer</Link></div>
           {lowVariants.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Tous les formats sont bien approvisionnés.</p> : (
             lowVariants.slice(0, 8).map((v) => (
               <div className="low-item" key={v.id}>
@@ -83,7 +83,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="box">
-        <div className="box-head"><h3>Dernières commandes</h3><Link to="/admin/commandes" className="muted" style={{ fontSize: 13 }}>Tout voir</Link></div>
+        <div className="box-head"><h3>Dernières commandes</h3><Link to={adminPath('/commandes')} className="muted" style={{ fontSize: 13 }}>Tout voir</Link></div>
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Commande</th><th>Client</th><th>Date</th><th>Total</th><th>Statut</th></tr></thead>

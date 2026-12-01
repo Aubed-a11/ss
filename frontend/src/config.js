@@ -65,3 +65,12 @@ export const minPrice = (p) => {
   const prices = (p?.variants || []).map((v) => v.price).filter((x) => x > 0);
   return prices.length ? Math.min(...prices) : 0;
 };
+
+// Back-office sur un sous-domaine : admin.ssparfurmerie.com
+export const ADMIN_URL = process.env.REACT_APP_ADMIN_URL || 'https://admin.ssparfurmerie.com';
+export const SHOP_URL = process.env.REACT_APP_SHOP_URL || 'https://ssparfurmerie.com';
+const host = typeof window !== 'undefined' ? window.location.hostname : '';
+export const IS_ADMIN_HOST = host.startsWith('admin.');
+// Sur le domaine public, le back-office n'est pas servi : on redirige vers le sous-domaine.
+export const IS_PUBLIC_SHOP_HOST = ['ssparfurmerie.com', 'www.ssparfurmerie.com'].includes(host);
+export const adminPath = (p = '') => (IS_ADMIN_HOST ? p || '/' : `/admin${p}`);

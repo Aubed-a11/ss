@@ -19,6 +19,8 @@ import OrangeMoneyConfirmPage from './pages/OrangeMoneyConfirmPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminOrders from './pages/admin/AdminOrders';
+import AdminLogin from './pages/admin/AdminLogin';
+import { ADMIN_URL, IS_ADMIN_HOST, IS_PUBLIC_SHOP_HOST } from './config';
 
 function PrivateRoute({ children }) {
   const { user } = useAuth();
@@ -28,9 +30,22 @@ function PrivateRoute({ children }) {
 
 function AdminRoute({ children }) {
   const { user, isAdmin } = useAuth();
-  if (!user) return <Navigate to="/login?next=/admin" replace />;
-  if (!isAdmin) return <Navigate to="/" replace />;
+  if (IS_PUBLIC_SHOP_HOST) { window.location.replace(ADMIN_URL); return null; }
+  if (!user || !isAdmin) return <Navigate to={IS_ADMIN_HOST ? '/login' : '/login?next=/admin'} replace />;
   return children;
+}
+
+// Sur admin.ssparfurmerie.com, seule l'administration est servie, à la racine.
+function AdminApp() {
+  return (
+    <Routes>
+      <Route path="/login" element={<AdminLogin />} />
+      <Route path="/" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="/produits" element={<AdminRoute><AdminProducts /></AdminRoute>} />
+      <Route path="/commandes" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
 
 function ShopLayout({ footer = true }) {
@@ -69,6 +84,7 @@ export default function App() {
               success: { iconTheme: { primary: '#C7A4EC', secondary: '#24102F' } },
             }}
           />
+          {IS_ADMIN_HOST ? <AdminApp /> : (
           <Routes>
             <Route element={<ShopLayout />}>
               <Route path="/" element={<LandingPage />} />
@@ -88,6 +104,7 @@ export default function App() {
             <Route path="/admin/produits" element={<AdminRoute><AdminProducts /></AdminRoute>} />
             <Route path="/admin/commandes" element={<AdminRoute><AdminOrders /></AdminRoute>} />
           </Routes>
+          )}
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

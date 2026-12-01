@@ -111,6 +111,18 @@ vercel domains add www.ssparfurmerie.com
 
 Vercel affiche alors les valeurs DNS à mettre chez le registrar : en général un enregistrement A pour `ssparfurmerie.com` et un CNAME pour `www`. Une fois le DNS à jour, le site est servi en HTTPS sur les deux adresses.
 
+## Back-office sur admin.ssparfurmerie.com
+
+Le back-office est servi par le même projet Vercel. Sur ssparfurmerie.com, l'adresse `/admin` renvoie vers le sous-domaine.
+
+```
+cd frontend
+vercel domains add admin.ssparfurmerie.com ss-parfumerie
+vercel domains verify admin.ssparfurmerie.com
+```
+
+Chez Hostinger, ajoutez le CNAME `admin` indiqué par la commande `verify`.
+
 ## Mises à jour
 
 API, sur le VPS :

@@ -15,6 +15,7 @@ app.set('trust proxy', 1);
 const allowedOrigins = [
   'https://ssparfurmerie.com',
   'https://www.ssparfurmerie.com',
+  'https://admin.ssparfurmerie.com',
   'http://localhost:3000',
   ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map((u) => u.trim()) : []),
 ];

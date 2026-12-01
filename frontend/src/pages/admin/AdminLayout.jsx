@@ -3,11 +3,12 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Logo, ThemeSwitch } from '../../components/ui';
+import { IS_ADMIN_HOST, SHOP_URL, adminPath } from '../../config';
 
 const LINKS = [
-  { to: '/admin', end: true, label: 'Tableau de bord' },
-  { to: '/admin/produits', label: 'Produits' },
-  { to: '/admin/commandes', label: 'Commandes' },
+  { to: adminPath(), end: true, label: 'Tableau de bord' },
+  { to: adminPath('/produits'), label: 'Produits' },
+  { to: adminPath('/commandes'), label: 'Commandes' },
 ];
 
 export default function AdminLayout({ title, subtitle, actions, children }) {
@@ -27,8 +28,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
           <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)} className={({ isActive }) => `admin-link${isActive ? ' active' : ''}`}>{label}</NavLink>
         ))}
         <div className="admin-side-foot">
-          <NavLink to="/" className="admin-link">Voir la boutique</NavLink>
-          <button className="admin-link" onClick={() => { logout(); navigate('/'); }}>Déconnexion</button>
+          {IS_ADMIN_HOST
+            ? <a href={SHOP_URL} className="admin-link">Voir la boutique</a>
+            : <NavLink to="/" className="admin-link">Voir la boutique</NavLink>}
+          <button className="admin-link" onClick={() => { logout(); navigate(IS_ADMIN_HOST ? '/login' : '/'); }}>Déconnexion</button>
         </div>
       </aside>
 

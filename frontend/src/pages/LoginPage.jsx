@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
 
-  if (user) return <Navigate to={next || (user.role === 'admin' ? '/admin' : '/mes-commandes')} replace />;
+  if (user) return <Navigate to={next || '/mes-commandes'} replace />;
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -27,7 +27,7 @@ export default function LoginPage() {
       if (mode === 'login') {
         const u = await login(form.email, form.password);
         toast.success(`Bienvenue, ${u.name.split(' ')[0]}`);
-        navigate(next || (u.role === 'admin' ? '/admin' : '/'));
+        navigate(next || '/');
       } else {
         const u = await register(form.name, form.email, form.password);
         toast.success(`Bienvenue, ${u.name.split(' ')[0]}. Votre compte est créé.`);

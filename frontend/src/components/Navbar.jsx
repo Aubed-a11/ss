@@ -4,7 +4,7 @@ import { Menu, X, Search, User, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { Brand, ThemeSwitch } from './ui';
-import { SHOP } from '../config';
+import { ADMIN_URL, IS_PUBLIC_SHOP_HOST, SHOP } from '../config';
 
 const LINKS = [
   { to: '/', label: 'Accueil' },
@@ -75,7 +75,7 @@ export default function Navbar() {
             </nav>
             <ThemeSwitch className="hide-sm" />
             <button className="icon-btn hide-sm" aria-label="Rechercher" onClick={() => navigate('/catalogue')}><Search /></button>
-            <Link className="icon-btn" to={user ? (user.role === 'admin' ? '/admin' : '/mes-commandes') : '/login'} aria-label="Mon compte"><User /></Link>
+            <Link className="icon-btn" to={user ? '/mes-commandes' : '/login'} aria-label="Mon compte"><User /></Link>
             <Link className="icon-btn" to="/panier" aria-label={`Panier, ${itemCount} article${itemCount > 1 ? 's' : ''}`}>
               <ShoppingBag />
               {itemCount > 0 && <span className="count-dot">{itemCount}</span>}
@@ -94,7 +94,10 @@ export default function Navbar() {
         <Link className="drawer-link" to="/panier">Panier{itemCount > 0 ? ` (${itemCount})` : ''}</Link>
         {user ? (
           <>
-            <Link className="drawer-link" to={user.role === 'admin' ? '/admin' : '/mes-commandes'}>{user.role === 'admin' ? 'Administration' : 'Mes commandes'}</Link>
+            <Link className="drawer-link" to="/mes-commandes">Mes commandes</Link>
+            {user.role === 'admin' && (IS_PUBLIC_SHOP_HOST
+              ? <a className="drawer-link" href={ADMIN_URL}>Administration</a>
+              : <Link className="drawer-link" to="/admin">Administration</Link>)}
             <button className="drawer-link" onClick={() => { logout(); navigate('/'); }}>Se déconnecter</button>
           </>
         ) : (
