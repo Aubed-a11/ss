@@ -1,0 +1,96 @@
+import React from 'react';
+import { Toaster } from 'react-hot-toast';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import { ScrollToTop, ThemeProvider } from './components/ui';
+
+import LandingPage from './pages/LandingPage';
+import CataloguePage from './pages/CataloguePage';
+import ProductPage from './pages/ProductPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import LoginPage from './pages/LoginPage';
+import OrdersPage from './pages/OrdersPage';
+import OrderTrackingPage from './pages/OrderTrackingPage';
+import OrangeMoneyConfirmPage from './pages/OrangeMoneyConfirmPage';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminProducts from './pages/admin/AdminProducts';
+import AdminOrders from './pages/admin/AdminOrders';
+
+function PrivateRoute({ children }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  return user ? children : <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+}
+
+function AdminRoute({ children }) {
+  const { user, isAdmin } = useAuth();
+  if (!user) return <Navigate to="/login?next=/admin" replace />;
+  if (!isAdmin) return <Navigate to="/" replace />;
+  return children;
+}
+
+function ShopLayout({ footer = true }) {
+  return (
+    <>
+      <Navbar />
+      <main><Outlet /></main>
+      {footer && <Footer />}
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="container page" style={{ textAlign: 'center', paddingTop: 120 }}>
+      <h1 className="display h1">Page <em>introuvable</em></h1>
+      <p className="lead" style={{ margin: '20px auto 40px' }}>Le lien que vous avez suivi n'existe plus.</p>
+      <Link to="/" className="btn btn-dark">Retour à l'accueil</Link>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+    <AuthProvider>
+      <CartProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Toaster
+            position="bottom-center"
+            toastOptions={{
+              className: 'toast',
+              duration: 3000,
+              style: { background: '#24102F', color: '#F6EEF9', borderRadius: 999, padding: '12px 22px' },
+              success: { iconTheme: { primary: '#C7A4EC', secondary: '#24102F' } },
+            }}
+          />
+          <Routes>
+            <Route element={<ShopLayout />}>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/catalogue" element={<CataloguePage />} />
+              <Route path="/produit/:id" element={<ProductPage />} />
+              <Route path="/panier" element={<CartPage />} />
+              <Route path="/suivi-commandes" element={<OrderTrackingPage />} />
+              <Route path="/checkout" element={<PrivateRoute><CheckoutPage /></PrivateRoute>} />
+              <Route path="/mes-commandes" element={<PrivateRoute><OrdersPage /></PrivateRoute>} />
+              <Route path="/paiement-orange-money" element={<PrivateRoute><OrangeMoneyConfirmPage /></PrivateRoute>} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+            <Route element={<ShopLayout footer={false} />}>
+              <Route path="/login" element={<LoginPage />} />
+            </Route>
+            <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+            <Route path="/admin/produits" element={<AdminRoute><AdminProducts /></AdminRoute>} />
+            <Route path="/admin/commandes" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
+    </AuthProvider>
+    </ThemeProvider>
+  );
+}
