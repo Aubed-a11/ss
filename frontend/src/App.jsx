@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -16,10 +16,11 @@ import LoginPage from './pages/LoginPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import OrangeMoneyConfirmPage from './pages/OrangeMoneyConfirmPage';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminProducts from './pages/admin/AdminProducts';
-import AdminOrders from './pages/admin/AdminOrders';
-import AdminLogin from './pages/admin/AdminLogin';
+// L'administration est chargée à part : la boutique reste légère.
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 import { ADMIN_URL, IS_ADMIN_HOST, IS_PUBLIC_SHOP_HOST } from './config';
 
 function PrivateRoute({ children }) {
@@ -84,6 +85,7 @@ export default function App() {
               success: { iconTheme: { primary: '#C7A4EC', secondary: '#24102F' } },
             }}
           />
+          <Suspense fallback={<div className="admin-login" />}>
           {IS_ADMIN_HOST ? <AdminApp /> : (
           <Routes>
             <Route element={<ShopLayout />}>
@@ -105,6 +107,7 @@ export default function App() {
             <Route path="/admin/commandes" element={<AdminRoute><AdminOrders /></AdminRoute>} />
           </Routes>
           )}
+          </Suspense>
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

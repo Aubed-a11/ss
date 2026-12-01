@@ -13,7 +13,8 @@ const LINKS = [
 
 export default function AdminLayout({ title, subtitle, actions, children }) {
   const [open, setOpen] = useState(false);
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const initials = (user?.name || 'A').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const navigate = useNavigate();
 
   return (
@@ -24,10 +25,15 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
           <Logo light />
           <small>Administration</small>
         </div>
+        <span className="admin-section">Gestion</span>
         {LINKS.map(({ to, end, label }) => (
           <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)} className={({ isActive }) => `admin-link${isActive ? ' active' : ''}`}>{label}</NavLink>
         ))}
         <div className="admin-side-foot">
+          <div className="admin-user">
+            <span className="avatar">{initials}</span>
+            <div><strong>{user?.name}</strong><small>{user?.email}</small></div>
+          </div>
           {IS_ADMIN_HOST
             ? <a href={SHOP_URL} className="admin-link">Voir la boutique</a>
             : <NavLink to="/" className="admin-link">Voir la boutique</NavLink>}
