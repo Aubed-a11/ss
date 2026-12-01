@@ -10,7 +10,7 @@ import { FAMILLES, formatPrice, minPrice } from '../../config';
 const BADGES = ['', 'Bestseller', 'Nouveau', 'Exclusif', 'Édition limitée'];
 const EMPTY = {
   name: '', shortDescription: '', description: '', famille: 'Oriental', badge: '', isFeatured: false,
-  tete: '', coeur: '', fond: '', variants: [{ size: 100, price: '', stock: '' }],
+  tete: '', coeur: '', fond: '', variants: [{ size: 100, price: '', stock: '' }], isActive: true,
 };
 const toList = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
@@ -26,7 +26,7 @@ export default function AdminProducts() {
 
   const load = () => {
     setLoading(true);
-    api.get('/api/products', { params: { limit: 500 } })
+    api.get('/api/products', { params: { limit: 500, all: 1 } })
       .then((r) => setProducts(r.data.products || []))
       .catch((e) => toast.error(errorMessage(e)))
       .finally(() => setLoading(false));
@@ -40,7 +40,7 @@ export default function AdminProducts() {
   const openEdit = (p) => {
     setForm({
       name: p.name, shortDescription: p.shortDescription || '', description: p.description || '',
-      famille: p.famille, badge: p.badge || '', isFeatured: !!p.isFeatured,
+      famille: p.famille, badge: p.badge || '', isFeatured: !!p.isFeatured, isActive: !!p.isActive,
       tete: (p.notes?.tete || []).join(', '), coeur: (p.notes?.coeur || []).join(', '), fond: (p.notes?.fond || []).join(', '),
       variants: p.variants?.length ? p.variants.map((v) => ({ size: v.size, price: v.price, stock: v.stock, sku: v.sku })) : EMPTY.variants,
       images: p.images || [],
@@ -57,11 +57,11 @@ export default function AdminProducts() {
     const variants = form.variants
       .filter((v) => v.size && v.price !== '')
       .map((v) => ({ ...v, size: Number(v.size), price: Number(v.price), stock: Number(v.stock || 0) }));
-    if (!variants.length) return toast.error('Ajoutez au moins un format avec un prix.');
+    if (form.isActive && !variants.some((v) => v.price > 0)) return toast.error('Ajoutez au moins un format avec un prix avant de publier.');
 
     const data = {
       name: form.name.trim(), shortDescription: form.shortDescription.trim(), description: form.description.trim(),
-      famille: form.famille, badge: form.badge || null, isFeatured: form.isFeatured,
+      famille: form.famille, badge: form.badge || null, isFeatured: form.isFeatured, isActive: form.isActive,
       notes: { tete: toList(form.tete), coeur: toList(form.coeur), fond: toList(form.fond) },
       variants,
     };
@@ -78,36 +78,50 @@ export default function AdminProducts() {
     } catch (err) { toast.error(errorMessage(err)); } finally { setSaving(false); }
   };
 
-  const remove = async (p) => {
-    if (!window.confirm(`Retirer « ${p.name} » de la boutique ?`)) return;
+  const toggle = async (p) => {
+    if (p.isActive && !window.confirm(`Masquer ${p.name} de la boutique ?`)) return;
+    const fd = new FormData();
+    fd.append('data', JSON.stringify({ isActive: !p.isActive }));
     try {
-      await api.delete(`/api/products/${p._id}`);
-      toast.success('Produit retiré de la boutique');
+      await api.put(`/api/products/${p._id}`, fd);
+      toast.success(p.isActive ? 'Produit masqué' : 'Produit publié sur la boutique');
       load();
-    } catch (err) { toast.error(errorMessage(err)); }
+    } catch (err) {
+      toast.error(errorMessage(err));
+      if (!p.isActive) openEdit(p);
+    }
   };
 
-  const list = products.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+  const [view, setView] = useState('all');
+  const drafts = products.filter((p) => !p.isActive).length;
+  const list = products
+    .filter((p) => (view === 'all' ? true : view === 'drafts' ? !p.isActive : p.isActive))
+    .filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <AdminLayout
       title="Produits"
-      subtitle={`${products.length} produit${products.length > 1 ? 's' : ''} en ligne`}
+      subtitle={`${products.length - drafts} en ligne, ${drafts} en brouillon`}
       actions={<button className="btn btn-dark btn-sm" onClick={openNew}>Nouveau produit</button>}
     >
       <div className="box" style={{ padding: 0 }}>
-        <div style={{ padding: 20, borderBottom: '1px solid var(--line)' }}>
-          <label className="search" style={{ display: 'block', maxWidth: 320 }}>
+        <div style={{ padding: 20, borderBottom: '1px solid var(--line)', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="filters">
+            {[['all', 'Tous'], ['online', 'En ligne'], ['drafts', `Brouillons (${drafts})`]].map(([v, l]) => (
+              <button key={v} className={`filter${view === v ? ' active' : ''}`} onClick={() => setView(v)}>{l}</button>
+            ))}
+          </div>
+          <label className="search" style={{ display: 'block', flex: '1 1 220px', maxWidth: 320 }}>
             <Search />
             <input className="input" style={{ width: '100%' }} placeholder="Rechercher" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
         </div>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th /><th>Nom</th><th>Famille</th><th>Formats</th><th>Prix</th><th>Stock</th><th /></tr></thead>
+            <thead><tr><th /><th>Nom</th><th>Famille</th><th>Formats</th><th>Prix</th><th>Stock</th><th>État</th><th /></tr></thead>
             <tbody>
-              {loading && <tr><td colSpan={7} className="muted">Chargement</td></tr>}
-              {!loading && list.length === 0 && <tr><td colSpan={7} className="muted">Aucun produit.</td></tr>}
+              {loading && <tr><td colSpan={8} className="muted">Chargement</td></tr>}
+              {!loading && list.length === 0 && <tr><td colSpan={8} className="muted">Aucun produit.</td></tr>}
               {!loading && list.map((p) => {
                 const stock = (p.variants || []).reduce((s, v) => s + (v.stock || 0), 0);
                 return (
@@ -118,13 +132,14 @@ export default function AdminProducts() {
                       <div className="muted" style={{ fontSize: 12 }}>{[p.badge, p.isFeatured && 'Mis en avant'].filter(Boolean).join(', ')}</div>
                     </td>
                     <td>{p.famille}</td>
-                    <td className="muted">{(p.variants || []).map((v) => `${v.size} ml`).join(', ')}</td>
-                    <td>{formatPrice(minPrice(p))}</td>
-                    <td style={{ color: stock < 5 ? 'var(--danger)' : undefined }}>{stock}</td>
+                    <td className="muted">{(p.variants || []).length ? p.variants.map((v) => `${v.size} ml`).join(', ') : 'À compléter'}</td>
+                    <td>{minPrice(p) ? formatPrice(minPrice(p)) : <span className="muted">À compléter</span>}</td>
+                    <td style={{ color: stock < 5 && p.isActive ? 'var(--danger)' : undefined }}>{stock}</td>
+                    <td><span className={`status ${p.isActive ? 'delivered' : 'pending'}`}>{p.isActive ? 'En ligne' : 'Brouillon'}</span></td>
                     <td>
                       <div className="row-actions">
                         <button className="text-btn" onClick={() => openEdit(p)}>Modifier</button>
-                        <button className="text-btn danger" onClick={() => remove(p)}>Retirer</button>
+                        <button className={`text-btn${p.isActive ? ' danger' : ''}`} onClick={() => toggle(p)}>{p.isActive ? 'Masquer' : 'Publier'}</button>
                       </div>
                     </td>
                   </tr>
@@ -193,6 +208,7 @@ export default function AdminProducts() {
                 </div>
               </div>
 
+              <label className="check"><input type="checkbox" checked={form.isActive} onChange={set('isActive')} />Visible sur la boutique</label>
               <label className="check"><input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} />Mettre en avant sur la page d'accueil</label>
 
               <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>

@@ -1,7 +1,8 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const { products } = require('../db');
+const jwt = require('jsonwebtoken');
+const { products, users } = require('../db');
 const { protect, adminOnly } = require('../middleware/auth');
 const router = express.Router();
 
@@ -23,11 +24,22 @@ const readData = (req) => {
   return req.body || {};
 };
 
-// GET /api/products
+// Vrai si la requête vient d'un administrateur connecté (sans bloquer les visiteurs).
+const isAdminRequest = (req) => {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return false;
+  try {
+    const { id } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    return users.findById(id)?.role === 'admin';
+  } catch { return false; }
+};
+
+// GET /api/products (avec ?all=1, un administrateur voit aussi les brouillons)
 router.get('/', (req, res) => {
   try {
-    const { famille, featured, search, page, limit } = req.query;
-    res.json(products.list({ famille, featured: !!featured, search, page, limit }));
+    const { famille, featured, search, page, limit, all } = req.query;
+    const includeInactive = !!all && isAdminRequest(req);
+    res.json(products.list({ famille, featured: !!featured, search, page, limit, includeInactive }));
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 

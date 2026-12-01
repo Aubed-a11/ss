@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_products_famille ON products(famille);
 `);
 
-const FAMILLES = ['Oriental', 'Floral', 'Boisé', 'Ambré', 'Frais', 'Épicé', 'Musqué'];
+const FAMILLES = ['Oriental', 'Floral', 'Boisé', 'Ambré', 'Frais', 'Épicé', 'Musqué', 'Soins', 'Maison'];
 const BADGES = ['Bestseller', 'Nouveau', 'Exclusif', 'Édition limitée'];
 const ORDER_STATUS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -136,6 +136,13 @@ const cleanProduct = (data) => {
   return out;
 };
 
+// Un produit visible sur la boutique doit avoir au moins un format avec un prix.
+const checkPublishable = (active, variants) => {
+  if (active && !(variants || []).some((v) => Number(v.price) > 0 && Number(v.size) > 0)) {
+    throw new Error('Ajoutez au moins un format avec une contenance et un prix avant de publier ce produit');
+  }
+};
+
 const uniqueSlug = (name, exceptId) => {
   const base = slugify(name) || 'parfum';
   let slug = base; let i = 2;
@@ -145,6 +152,7 @@ const uniqueSlug = (name, exceptId) => {
 
 const products = {
   findById: (id) => productOut(db.prepare('SELECT * FROM products WHERE id = ?').get(id)),
+  findByName: (name) => productOut(db.prepare('SELECT * FROM products WHERE name = ?').get(name)),
   list({ famille, featured, search, page = 1, limit = 12, includeInactive = false } = {}) {
     const where = []; const args = [];
     if (!includeInactive) where.push('isActive = 1');
@@ -160,6 +168,7 @@ const products = {
   },
   create(data) {
     if (!data.name || !data.famille) throw new Error('Nom et famille requis');
+    checkPublishable(data.isActive === undefined ? true : data.isActive, data.variants || []);
     const c = cleanProduct({ notes: {}, variants: [], images: [], isActive: true, isFeatured: false, description: '', ...data });
     const row = { id: data._id || newId(), slug: uniqueSlug(c.name), createdAt: data.createdAt || now(), shortDescription: null, badge: null, ...c };
     db.prepare(`INSERT INTO products (id, name, slug, description, shortDescription, famille, notes, variants, images, badge, isActive, isFeatured, createdAt)
@@ -167,7 +176,10 @@ const products = {
     return products.findById(row.id);
   },
   update(id, data) {
-    if (!products.findById(id)) return null;
+    const current = products.findById(id);
+    if (!current) return null;
+    const willBeActive = data.isActive !== undefined ? !!data.isActive : current.isActive;
+    checkPublishable(willBeActive, data.variants !== undefined ? data.variants : current.variants);
     const c = cleanProduct(data);
     if (c.name) c.slug = uniqueSlug(c.name, id);
     const keys = Object.keys(c);

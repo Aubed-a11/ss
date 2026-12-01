@@ -11,7 +11,7 @@ export const SHOP = {
   hours: 'Du lundi au samedi, 9h à 20h',
 };
 
-export const FAMILLES = ['Oriental', 'Floral', 'Boisé', 'Ambré', 'Frais', 'Épicé', 'Musqué'];
+export const FAMILLES = ['Oriental', 'Floral', 'Boisé', 'Ambré', 'Frais', 'Épicé', 'Musqué', 'Soins', 'Maison'];
 
 export const FAMILLE_TEXT = {
   Oriental: 'Résines, épices douces et bois précieux.',
@@ -21,6 +21,8 @@ export const FAMILLE_TEXT = {
   Frais: 'Agrumes, notes marines et aromatiques.',
   Épicé: 'Poivre, cardamome et safran.',
   Musqué: 'Muscs blancs, peau et douceur.',
+  Soins: 'Brumes, sérums, huiles et soins parfumés.',
+  Maison: 'Diffuseurs, eaux de linge et parfums d\'ambiance.',
 };
 
 export const ORDER_STATUS = {
