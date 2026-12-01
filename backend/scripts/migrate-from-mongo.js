@@ -3,6 +3,8 @@
 // Usage : MONGODB_URI="mongodb+srv://..." node scripts/migrate-from-mongo.js
 // Le paquet mongodb n'est utile que pour cette étape : npm install mongodb --no-save
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+// Certains VPS résolvent mal les adresses mongodb+srv : on passe par des DNS publics.
+require('dns').setServers(['1.1.1.1', '8.8.8.8']);
 const { db, users, products, orders } = require('../db');
 
 (async () => {
@@ -55,4 +57,11 @@ const { db, users, products, orders } = require('../db');
 
   await client.close();
   console.log(`Migration terminée : ${counts.users} comptes, ${counts.products} produits, ${counts.orders} commandes.`);
-})().catch((e) => { console.error('Échec de la migration :', e.message); process.exit(1); });
+})().catch((e) => {
+  if (/querySrv ENOTFOUND/.test(e.message)) {
+    console.error('Le cluster MongoDB est introuvable : il a été supprimé ou l\'adresse est fausse. Copiez la bonne adresse depuis Atlas (Connect, Drivers) ou démarrez avec une base vide.');
+  } else if (/whitelist|not authorized|IP/i.test(e.message)) {
+    console.error('Atlas refuse la connexion : autorisez l\'IP du VPS dans Network Access.');
+  } else console.error('Échec de la migration :', e.message);
+  process.exit(1);
+});

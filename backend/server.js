@@ -3,6 +3,10 @@ const path = require('path');
 const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET manquant dans backend/.env : ajoutez une longue chaîne aléatoire puis redémarrez.');
+  process.exit(1);
+}
 const { DB_PATH } = require('./db');
 
 const app = express();
@@ -48,4 +52,9 @@ process.on('uncaughtException', (err) => console.error('Erreur non capturée :',
 process.on('unhandledRejection', (reason) => console.error('Promesse rejetée :', reason));
 
 const PORT = process.env.PORT || 5002;
-app.listen(PORT, () => console.log(`SS Parfumerie API sur le port ${PORT}, base : ${DB_PATH}`));
+const server = app.listen(PORT, () => console.log(`SS Parfumerie API sur le port ${PORT}, base : ${DB_PATH}`));
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.error(`Le port ${PORT} est déjà utilisé par une autre application. Arrêtez-la (pm2 ls) ou changez PORT dans .env.`);
+  else console.error(err.message);
+  process.exit(1);
+});
